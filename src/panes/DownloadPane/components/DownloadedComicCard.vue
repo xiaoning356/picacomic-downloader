@@ -3,6 +3,7 @@ import { Comic, commands } from '../../../bindings.ts'
 import { useStore } from '../../../store.ts'
 import { PhFilePdf, PhFileZip, PhFolderOpen } from '@phosphor-icons/vue'
 import IconButton from '../../../components/IconButton.vue'
+import { getPicaImgUrl } from '../../../utils/img.ts'
 
 const props = defineProps<{
   comic: Comic
@@ -65,7 +66,7 @@ async function showComicDownloadDirInFileManager() {
       @click="handleCheckboxClick(comic)" />
     <img
       class="w-24 object-cover mr-4"
-      :src="`${comic.thumb.fileServer}/static/${comic.thumb.path}`"
+      :src="getPicaImgUrl(comic.thumb, store.imgProxyRevision)"
       alt=""
       :draggable="false"
       referrerpolicy="no-referrer" />

@@ -1,6 +1,6 @@
 <script setup lang="tsx">
 import { onMounted, ref, watch } from 'vue'
-import { commands } from './bindings.ts'
+import { commands, ProxyMode } from './bindings.ts'
 import { useMessage, useNotification } from 'naive-ui'
 import LoginDialog from './dialogs/LoginDialog.vue'
 import SearchPane from './panes/SearchPane.vue'
@@ -14,6 +14,7 @@ import DownloadedPane from './panes/DownloadPane/DownloadedPane.vue'
 import { useStore } from './store.ts'
 import LogDialog from './dialogs/LogDialog.vue'
 import RankPane from './panes/RankPane.vue'
+import { convertToProxyImgUrl, getPicaImgUrl } from './utils/img.ts'
 
 const store = useStore()
 
@@ -25,14 +26,35 @@ const settingsDialogShowing = ref<boolean>(false)
 const aboutDialogShowing = ref<boolean>(false)
 const logViewerShowing = ref<boolean>(false)
 
+let prevProxyConfig: { proxyMode: ProxyMode; proxyHost: string; proxyPort: number } | undefined
+
 watch(
   () => store.config,
   async () => {
     if (store.config === undefined) {
       return
     }
-    await commands.saveConfig(store.config)
+    const currentProxyConfig = {
+      proxyMode: store.config.proxyMode,
+      proxyHost: store.config.proxyHost,
+      proxyPort: store.config.proxyPort,
+    }
+    const proxyChanged =
+      prevProxyConfig !== undefined &&
+      (prevProxyConfig.proxyMode !== currentProxyConfig.proxyMode ||
+        prevProxyConfig.proxyHost !== currentProxyConfig.proxyHost ||
+        prevProxyConfig.proxyPort !== currentProxyConfig.proxyPort)
+    prevProxyConfig = currentProxyConfig
+
+    const result = await commands.saveConfig(store.config)
+    if (result.status === 'error') {
+      console.error(result.error)
+      return
+    }
     message.success('保存配置成功')
+    if (proxyChanged) {
+      store.imgProxyRevision += 1
+    }
   },
   { deep: true },
 )
@@ -105,8 +127,14 @@ onMounted(async () => {
           v-if="store.userProfile.avatar !== undefined"
           round
           :size="32"
-          :src="`${store.userProfile.avatar.fileServer}/static/${store.userProfile.avatar.path}`"
-          fallback-src="https://storage-b.picacomic.com/static/b3411e38-32f2-4ec4-a46c-2edee925dbbd.jpg" />
+          :src="getPicaImgUrl(store.userProfile.avatar, store.imgProxyRevision)"
+          :fallback-src="
+            convertToProxyImgUrl(
+              'https://storage-b.picacomic.com/static/b3411e38-32f2-4ec4-a46c-2edee925dbbd.jpg',
+              store.imgProxyRevision,
+            )
+          "
+          :img-props="{ referrerpolicy: 'no-referrer' }" />
         <span class="whitespace-nowrap">{{ store.userProfile.name }}</span>
       </div>
     </div>
