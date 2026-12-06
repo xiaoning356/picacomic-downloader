@@ -20,6 +20,7 @@ mod errors;
 mod events;
 mod export;
 mod extensions;
+mod img_proxy;
 mod logger;
 mod pica_client;
 mod responses;
@@ -87,6 +88,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .register_asynchronous_uri_scheme_protocol(
+            img_proxy::IMG_PROTOCOL_SCHEME,
+            |ctx, request, responder| {
+                img_proxy::handle_pica_img_request(ctx.app_handle().clone(), request, responder);
+            },
+        )
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);

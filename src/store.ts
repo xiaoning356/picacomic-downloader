@@ -14,6 +14,7 @@ export const useStore = defineStore('store', () => {
   const searchResult = ref<SearchResult>()
   const getRankResult = ref<GetRankResult>()
   const progressesPaneTabName = ref<ProgressesPaneTabName>('uncompleted')
+  const imgProxyRevision = ref<number>(0)
 
   return {
     config,
@@ -25,5 +26,6 @@ export const useStore = defineStore('store', () => {
     searchResult,
     getRankResult,
     progressesPaneTabName,
+    imgProxyRevision,
   }
 })

@@ -3,6 +3,7 @@ import { commands, ImageRespData } from '../bindings.ts'
 import { useStore } from '../store.ts'
 import IconButton from './IconButton.vue'
 import { PhDownloadSimple, PhFolderOpen } from '@phosphor-icons/vue'
+import { getPicaImgUrl } from '../utils/img.ts'
 
 const store = useStore()
 
@@ -50,7 +51,7 @@ async function showComicDownloadDirInFileManager() {
     <div class="flex">
       <img
         class="w-24 aspect-[3/4] object-contain mr-4 cursor-pointer transform transition-transform duration-200 hover:scale-106"
-        :src="`${thumb.fileServer}/static/${thumb.path}`"
+        :src="getPicaImgUrl(thumb, store.imgProxyRevision)"
         alt=""
         referrerpolicy="no-referrer"
         @click="pickComic" />

@@ -424,6 +424,51 @@ impl PicaClient {
 
         Ok((image_data, format))
     }
+
+    pub async fn get_img_bytes_and_content_type(
+        &self,
+        url: &str,
+    ) -> anyhow::Result<(Bytes, String)> {
+        let request = self.img_client.read().get(url);
+        let http_resp = request.send().await?;
+
+        let status = http_resp.status();
+        if status != StatusCode::OK {
+            let text = http_resp.text().await?;
+            let err = anyhow!("获取图片`{url}`失败，预料之外的状态码({status}): {text}");
+            return Err(err);
+        }
+
+        let content_type = http_resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .filter(|ct| ct.to_ascii_lowercase().starts_with("image/"))
+            .map_or_else(
+                || infer_img_content_type(url).to_string(),
+                ToString::to_string,
+            );
+
+        let image_data = http_resp.bytes().await?;
+
+        Ok((image_data, content_type))
+    }
+}
+
+fn infer_img_content_type(url: &str) -> &'static str {
+    let path = url.split(['?', '#']).next().unwrap_or(url);
+    let ext = path
+        .rsplit('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "png" => "image/png",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "svg" => "image/svg+xml",
+        _ => "image/jpeg",
+    }
 }
 
 fn create_signature(path: &str, method: &reqwest::Method, time: &str) -> anyhow::Result<String> {

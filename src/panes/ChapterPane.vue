@@ -5,6 +5,7 @@ import { ChapterInfo, commands, DownloadTaskState } from '../bindings.ts'
 import { useStore } from '../store.ts'
 import { PhFolderOpen } from '@phosphor-icons/vue'
 import IconButton from '../components/IconButton.vue'
+import { getPicaImgUrl } from '../utils/img.ts'
 
 const store = useStore()
 
@@ -211,7 +212,7 @@ function isDownloading(state: State) {
     <div v-if="store.pickedComic !== undefined" class="flex p-2 pt-0">
       <img
         class="w-24 mr-4"
-        :src="`${store.pickedComic.thumb.fileServer}/static/${store.pickedComic.thumb.path}`"
+        :src="getPicaImgUrl(store.pickedComic.thumb, store.imgProxyRevision)"
         alt=""
         referrerpolicy="no-referrer" />
       <div class="flex flex-col w-full justify-between">
